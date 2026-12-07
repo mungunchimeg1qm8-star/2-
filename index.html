@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2-р ангийн хүрд</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff7e6;--card:#ffffff;--text:#2b2d42;--muted:#6b6f85;--accent:#ff7a59;--accent2:#4d96ff;--ok:#2fb344;--bad:#e5484d;--line:#ffe0b3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1d2a;--card:#272a3d;--text:#f2f3f8;--muted:#a7abc2;--line:#3a3e57}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Nunito","Segoe UI",Arial,sans-serif;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{text-align:center;font-size:2rem;margin:8px 0 4px}
+.sub{text-align:center;color:var(--muted);margin:0 0 16px}
+.tabs,.nums{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+button{font:inherit;cursor:pointer;border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:10px 16px;font-weight:700}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.nums button{min-width:48px;font-size:1.2rem}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;font-size:1.5rem;font-weight:800}
+.row:nth-child(odd){background:rgba(255,122,89,.12)}
+.row b{color:var(--accent2)}
+.q{font-size:3rem;text-align:center;font-weight:800;margin:12px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts button{font-size:1.8rem;padding:16px}
+.opts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.bar{height:10px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}
+.bar i{display:block;height:100%;background:var(--accent2);width:0;transition:width .3s}
+.info{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+.big{text-align:center;font-size:1.3rem}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✨ Хүрд сурцгаая ✨</h1>
+  <p class="sub">2-р ангийн хүрд · үржүүлэх</p>
+  <div class="tabs">
+    <button id="t1" class="on">📖 Хүрд</button>
+    <button id="t2">🎯 Дасгал</button>
+  </div>
+  <div class="nums" id="nums"></div>
+
+  <div id="view1" class="card"></div>
+
+  <div id="view2" class="card hide">
+    <div class="info"><span id="qn"></span><span id="sc"></span></div>
+    <div class="bar"><i id="pb"></i></div>
+    <div id="play">
+      <div class="q" id="q"></div>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div id="end" class="big hide"></div>
+  </div>
+</div>
+<script>
+var cur = 2, mode = 1, total = 10, n = 0, score = 0, locked = false, ans = 0;
+var $ = function(id){return document.getElementById(id)};
+
+function renderNums(){
+  var h = "";
+  for (var i = 2; i <= 9; i++) h += '<button data-n="'+i+'" class="'+(i===cur?'on':'')+'">'+i+'</button>';
+  if (mode === 2) h += '<button data-n="0" class="'+(cur===0?'on':'')+'">Бүгд</button>';
+  $("nums").innerHTML = h;
+}
+function renderTable(){
+  var h = "";
+  for (var i = 1; i <= 10; i++) h += '<div class="row"><span>'+cur+' × '+i+' = </span><b>'+(cur*i)+'</b></div>';
+  $("view1").innerHTML = '<h2 style="text-align:center;margin-top:0">'+cur+'-ын хүрд</h2>' + h;
+}
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function startQuiz(){
+  n = 0; score = 0;
+  $("end").classList.add("hide"); $("play").classList.remove("hide");
+  nextQ();
+}
+function nextQ(){
+  if (n >= total){ return finish(); }
+  locked = false;
+  var a = cur === 0 ? rnd(2,9) : cur, b = rnd(1,10);
+  ans = a*b;
+  var set = [ans];
+  while (set.length < 4){
+    var w = ans + rnd(-2,2)*(rnd(1,3)) ;
+    if (w > 0 && set.indexOf(w) < 0) set.push(w);
+  }
+  set.sort(function(){return Math.random()-.5});
+  $("q").textContent = a + " × " + b + " = ?";
+  $("opts").innerHTML = set.map(function(v){return '<button data-v="'+v+'">'+v+'</button>'}).join("");
+  $("qn").textContent = "Асуулт " + (n+1) + "/" + total;
+  $("sc").textContent = "⭐ " + score;
+  $("pb").style.width = (n/total*100) + "%";
+}
+function finish(){
+  $("pb").style.width = "100%";
+  $("play").classList.add("hide");
+  var msg = score >= 9 ? "🏆 Гайхалтай! Чи хүрдний мастер боллоо!" : score >= 6 ? "👍 Сайн байна! Бага зэрэг давтаарай." : "💪 Бүү сэтгэл гарга, дахин оролдоод үз!";
+  $("end").innerHTML = '<p style="font-size:2.4rem;margin:8px">'+score+' / '+total+'</p><p>'+msg+'</p><button class="on" id="again">Дахин тоглох</button>';
+  $("end").classList.remove("hide");
+}
+$("opts").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b || locked) return;
+  locked = true;
+  var ok = Number(b.dataset.v) === ans;
+  b.classList.add(ok ? "ok" : "bad");
+  if (ok) score++;
+  else Array.prototype.forEach.call($("opts").children, function(x){ if (Number(x.dataset.v) === ans) x.classList.add("ok"); });
+  setTimeout(function(){ n++; nextQ(); }, 900);
+});
+$("end").addEventListener("click", function(e){ if (e.target.id === "again") startQuiz(); });
+$("nums").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  cur = Number(b.dataset.n); renderNums();
+  if (mode === 1) renderTable(); else startQuiz();
+});
+function setMode(m){
+  mode = m;
+  if (m === 1 && cur === 0) cur = 2;
+  $("t1").classList.toggle("on", m === 1); $("t2").classList.toggle("on", m === 2);
+  $("view1").classList.toggle("hide", m !== 1); $("view2").classList.toggle("hide", m !== 2);
+  renderNums();
+  if (m === 1) renderTable(); else startQuiz();
+}
+$("t1").onclick = function(){ setMode(1) };
+$("t2").onclick = function(){ setMode(2) };
+setMode(1);
+</script>
+</body>
+</html>
